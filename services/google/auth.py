@@ -33,6 +33,11 @@ def _load_credentials() -> Credentials:
     return creds
 
 
+def get_service(api: str, version: str):
+    """Return a ready-to-use Google API client, e.g. get_service('calendar','v3')."""
+    return build(api, version, credentials=_load_credentials())
+
+
 def get_gmail():
     """Return a ready-to-use Gmail API client."""
-    return build("gmail", "v1", credentials=_load_credentials())
+    return get_service("gmail", "v1")

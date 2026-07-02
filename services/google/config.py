@@ -1,9 +1,11 @@
 """Settings for the Google (Gmail) service."""
 
-# What we ask Google permission for: read mail + send mail.
+# What we ask Google permission for. All Google products share this one login,
+# so every scope we use across Gmail/Calendar/Drive goes here.
 SCOPES = [
     "https://www.googleapis.com/auth/gmail.readonly",
     "https://www.googleapis.com/auth/gmail.send",
+    "https://www.googleapis.com/auth/calendar",
 ]
 
 # gpt-oss models are reliable at tool-calling.
