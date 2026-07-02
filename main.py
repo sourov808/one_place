@@ -37,15 +37,18 @@ async def main():
         if not user:
             continue
 
-        result = await Runner.run(agent, user)
+        try:
+            result = await Runner.run(agent, user)
+        except Exception as e:
+            # One bad turn shouldn't kill the chat. Report and keep going.
+            print(f"\n[!] Something went wrong on that turn: {e}")
+            continue
 
-        # Log the turn (with token cost if the SDK gives it to us).
+        # Log the turn with token cost. Usage lives on context_wrapper.
         ts = datetime.now(timezone.utc).isoformat()
-        usage = getattr(result, "usage", None)
-        tokens = None
-        if usage is not None:
-            tokens = {"in": getattr(usage, "input_tokens", None),
-                      "out": getattr(usage, "output_tokens", None)}
+        usage = result.context_wrapper.usage
+        tokens = {"in": usage.input_tokens, "out": usage.output_tokens,
+                  "total": usage.total_tokens}
         log_turn(user, ts, tokens)
 
         print(f"\nhub> {result.final_output}")

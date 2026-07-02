@@ -65,10 +65,20 @@ def get_repo_tree(full_name: str) -> list[str]:
 
 
 @function_tool
-def read_file(full_name: str, path: str) -> str:
-    """Read a file's contents from a repo (long files are truncated)."""
+def read_file(full_name: str, path: str,
+              line_start: int = 0, line_end: int = 0) -> str:
+    """Read a file's contents from a repo (long files are truncated).
+
+    Optionally pass line_start and line_end (1-based) to read only a slice.
+    Leave both at 0 to read from the top.
+    """
     d = _get(f"/repos/{full_name}/contents/{path}")
     content = base64.b64decode(d["content"]).decode("utf-8", "replace")
+    if line_start or line_end:
+        lines = content.splitlines()
+        start = max(line_start - 1, 0) if line_start else 0
+        end = line_end if line_end else len(lines)
+        content = "\n".join(lines[start:end])
     return content[:MAX_CHARS]
 
 
