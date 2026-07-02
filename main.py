@@ -6,11 +6,14 @@ import asyncio
 from datetime import datetime, timezone
 
 from dotenv import load_dotenv
-from agents import Runner, set_tracing_disabled
+from agents import Runner, SQLiteSession, set_tracing_disabled
 
 from audit import log_turn
 
 set_tracing_disabled(True)  # we don't upload traces to OpenAI
+
+# Where the conversation is remembered (a local file, free, survives restarts).
+MEMORY_DB = "data/memory.db"
 
 # Which service is active. Change this one line to switch services later.
 ACTIVE = "github"
@@ -26,6 +29,7 @@ def build_active_agent():
 async def main():
     load_dotenv()                 # read secrets from .env
     agent = build_active_agent()  # build the specialist
+    session = SQLiteSession(ACTIVE, MEMORY_DB)  # remembers this conversation
     print(f"one_hub — talking to: {ACTIVE}. Type your question, or Ctrl-C to quit.")
 
     while True:
@@ -38,7 +42,7 @@ async def main():
             continue
 
         try:
-            result = await Runner.run(agent, user)
+            result = await Runner.run(agent, user, session=session)
         except Exception as e:
             # One bad turn shouldn't kill the chat. Report and keep going.
             print(f"\n[!] Something went wrong on that turn: {e}")
