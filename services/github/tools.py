@@ -4,12 +4,29 @@ Each @function_tool function is something the AI can choose to call.
 The docstring under each one is what the AI reads to decide when to use it.
 """
 import os
+import json
 import base64
 import httpx
 from agents import function_tool
 from services.github import config
 
-MAX_CHARS = 8000  # cap file reads so we don't waste tokens on huge files
+MAX_CHARS = 4000  # cap file reads so we don't waste tokens on huge files
+
+
+def _strip_notebook(text: str) -> str:
+    """Notebooks are huge JSON. Keep only cell source, drop outputs/images."""
+    try:
+        nb = json.loads(text)
+    except json.JSONDecodeError:
+        return text
+    parts = []
+    for cell in nb.get("cells", []):
+        src = cell.get("source", [])
+        if isinstance(src, list):
+            src = "".join(src)
+        kind = cell.get("cell_type", "code")
+        parts.append(f"# --- {kind} cell ---\n{src}")
+    return "\n\n".join(parts)
 
 # One shared connection to GitHub, set up once with your token.
 _token = os.environ.get(config.TOKEN_ENV)
@@ -61,7 +78,8 @@ def get_repo_tree(full_name: str) -> list[str]:
     d = _get(f"/repos/{full_name}")
     branch = d.get("default_branch", "main")
     t = _get(f"/repos/{full_name}/git/trees/{branch}", recursive=1)
-    return [e["path"] for e in t.get("tree", []) if e["type"] == "blob"]
+    paths = [e["path"] for e in t.get("tree", []) if e["type"] == "blob"]
+    return paths[:200]  # cap so huge repos don't blow the token budget
 
 
 @function_tool
@@ -74,12 +92,16 @@ def read_file(full_name: str, path: str,
     """
     d = _get(f"/repos/{full_name}/contents/{path}")
     content = base64.b64decode(d["content"]).decode("utf-8", "replace")
+    if path.endswith(".ipynb"):
+        content = _strip_notebook(content)
     if line_start or line_end:
         lines = content.splitlines()
         start = max(line_start - 1, 0) if line_start else 0
         end = line_end if line_end else len(lines)
         content = "\n".join(lines[start:end])
-    return content[:MAX_CHARS]
+    if len(content) > MAX_CHARS:
+        content = content[:MAX_CHARS] + "\n...[truncated — ask for specific lines]"
+    return content
 
 
 @function_tool

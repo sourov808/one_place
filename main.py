@@ -15,6 +15,18 @@ set_tracing_disabled(True)  # we don't upload traces to OpenAI
 # Where the conversation is remembered (a local file, free, survives restarts).
 MEMORY_DB = "data/memory.db"
 
+# Keep only the most recent N messages so cost stays bounded as you chat.
+MAX_HISTORY = 8
+
+
+async def trim_history(session):
+    """Keep only the last MAX_HISTORY messages to control cost."""
+    items = await session.get_items()
+    if len(items) > MAX_HISTORY:
+        keep = items[-MAX_HISTORY:]
+        await session.clear_session()
+        await session.add_items(keep)
+
 # Which service is active. Change this one line to switch services later.
 ACTIVE = "github"
 
@@ -40,6 +52,10 @@ async def main():
             return
         if not user:
             continue
+        if user == "/reset":
+            await session.clear_session()
+            print("memory cleared.")
+            continue
 
         try:
             result = await Runner.run(agent, user, session=session)
@@ -54,6 +70,7 @@ async def main():
         tokens = {"in": usage.input_tokens, "out": usage.output_tokens,
                   "total": usage.total_tokens}
         log_turn(user, ts, tokens)
+        await trim_history(session)  # keep cost bounded
 
         print(f"\nhub> {result.final_output}")
 
