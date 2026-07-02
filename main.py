@@ -19,13 +19,25 @@ MEMORY_DB = "data/memory.db"
 MAX_HISTORY = 8
 
 
+def _is_user(item) -> bool:
+    return isinstance(item, dict) and item.get("role") == "user"
+
+
 async def trim_history(session):
-    """Keep only the last MAX_HISTORY messages to control cost."""
+    """Keep only recent messages to control cost.
+
+    Trims to the last MAX_HISTORY items, then drops leading items until the
+    window starts on a user message — so we never keep an orphaned tool call
+    without its result (which breaks the gpt-oss/harmony encoder).
+    """
     items = await session.get_items()
-    if len(items) > MAX_HISTORY:
-        keep = items[-MAX_HISTORY:]
-        await session.clear_session()
-        await session.add_items(keep)
+    if len(items) <= MAX_HISTORY:
+        return
+    keep = items[-MAX_HISTORY:]
+    while keep and not _is_user(keep[0]):
+        keep.pop(0)
+    await session.clear_session()
+    await session.add_items(keep)
 
 # Which service is active. Change this one line to switch services later.
 ACTIVE = "github"
@@ -57,10 +69,14 @@ async def main():
             print("memory cleared.")
             continue
 
+        before = await session.get_items()  # snapshot to roll back on failure
         try:
             result = await Runner.run(agent, user, session=session)
         except Exception as e:
-            # One bad turn shouldn't kill the chat. Report and keep going.
+            # Roll back any partial messages this failed turn saved, so broken
+            # tool-call state never poisons future turns. Then keep chatting.
+            await session.clear_session()
+            await session.add_items(before)
             print(f"\n[!] Something went wrong on that turn: {e}")
             continue
 
