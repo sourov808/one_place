@@ -1,8 +1,20 @@
+# secrets
 .env
+**/.env
+**/credentials.json
+**/token.json
+
+# python
 __pycache__/
 *.pyc
 .venv/
-data/*.jsonl
-data/*.db
-services/google/credentials.json
-services/google/token.json
+
+# data
+**/data/*.jsonl
+**/data/*.db
+
+# node
+node_modules/
+.next/
+**/data/*.db-shm
+**/data/*.db-wal

@@ -91,6 +91,15 @@ async def approve(body: ApproveIn):
     return approval.resolve(body.id, body.approved)
 
 
+@app.post("/reset")
+async def reset():
+    global _session_tokens
+    async with _lock:
+        await _session.clear_session()
+        _session_tokens = 0
+    return {"ok": True}
+
+
 @app.get("/health")
 async def health():
     return {"ok": True}

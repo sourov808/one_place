@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+:root {
+  --harbor: #10141F;
+  --tide: #171C2B;
+  --tide-hi: #1F2637;
+  --moonlight: #ECE7DC;
+  --haze: #8A93A8;
+  --brass: #C8873F;
+  --aurora: #6FE3D2;
+  --coral: #F2745E;
+}
+
+@theme {
+  --color-harbor: var(--harbor);
+  --color-tide: var(--tide);
+  --color-tide-hi: var(--tide-hi);
+  --color-moonlight: var(--moonlight);
+  --color-haze: var(--haze);
+  --color-brass: var(--brass);
+  --color-aurora: var(--aurora);
+  --color-coral: var(--coral);
+
+  --font-fraunces: var(--font-fraunces);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+/* Custom Base Styles */
+body {
+  background-color: var(--harbor);
+  color: var(--moonlight);
+  font-family: var(--font-sans), sans-serif;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--harbor);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--tide-hi);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--brass);
+}
+
+/* Tabular numbers for mono elements */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ambient glow animation */
+@keyframes ambientDrift {
+  0% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  33% {
+    transform: translate(30px, -50px) scale(1.1);
+  }
+  66% {
+    transform: translate(-20px, 20px) scale(0.95);
+  }
+  100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+}
+
+.ambient-glow {
+  position: absolute;
+  top: -10%;
+  left: 20%;
+  width: 60vw;
+  height: 60vh;
+  background: radial-gradient(circle, rgba(111, 227, 210, 0.04) 0%, rgba(200, 135, 63, 0.02) 50%, transparent 100%);
+  filter: blur(120px);
+  pointer-events: none;
+  z-index: 0;
+  animation: ambientDrift 20s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-glow {
+    animation: none !important;
+  }
+}
