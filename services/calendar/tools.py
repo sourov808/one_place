@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 from agents import function_tool
 
-from approval import confirm
+from approval import request_approval
 from services.google.auth import get_service
 
 # Calendar client, built lazily on first use (reuses the shared Google login).
@@ -40,13 +40,15 @@ def create_event(summary: str, start: str, end: str) -> str:
 
     start and end are ISO 8601 datetimes, e.g. "2026-07-05T15:00:00+06:00".
     """
-    if not confirm("CREATE CALENDAR EVENT",
-                   {"title": summary, "start": start, "end": end}):
-        return "Rejected by user — event was NOT created."
-    body = {"summary": summary,
-            "start": {"dateTime": start}, "end": {"dateTime": end}}
-    ev = _client().events().insert(calendarId="primary", body=body).execute()
-    return f"Event created: {ev.get('htmlLink', 'ok')}"
+    def _do():
+        body = {"summary": summary,
+                "start": {"dateTime": start}, "end": {"dateTime": end}}
+        ev = _client().events().insert(calendarId="primary", body=body).execute()
+        return f"Event created: {ev.get('htmlLink', 'ok')}"
+
+    return request_approval("CREATE CALENDAR EVENT",
+                            {"title": summary, "start": start, "end": end},
+                            _do, verb="Book it")
 
 
 ALL_TOOLS = [list_events, create_event]

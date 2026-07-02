@@ -4,7 +4,7 @@ from email.message import EmailMessage
 
 from agents import function_tool
 
-from approval import confirm
+from approval import request_approval
 from services.google.auth import get_gmail
 
 # Gmail client, built lazily on first use (that's when the sign-in happens).
@@ -52,15 +52,18 @@ def read_email(message_id: str) -> str:
 @function_tool
 def send_email(to: str, subject: str, body: str) -> str:
     """Send an email. GUARDED: asks the user to approve before sending."""
-    if not confirm("SEND EMAIL", {"to": to, "subject": subject, "body": body}):
-        return "Rejected by user — email was NOT sent."
-    msg = EmailMessage()
-    msg["To"] = to
-    msg["Subject"] = subject
-    msg.set_content(body)
-    raw = base64.urlsafe_b64encode(msg.as_bytes()).decode()
-    _client().users().messages().send(userId="me", body={"raw": raw}).execute()
-    return f"Email sent to {to}."
+    def _do():
+        msg = EmailMessage()
+        msg["To"] = to
+        msg["Subject"] = subject
+        msg.set_content(body)
+        raw = base64.urlsafe_b64encode(msg.as_bytes()).decode()
+        _client().users().messages().send(userId="me", body={"raw": raw}).execute()
+        return f"Email sent to {to}."
+
+    return request_approval("SEND EMAIL",
+                            {"to": to, "subject": subject, "body": body},
+                            _do, verb="Send it")
 
 
 ALL_TOOLS = [list_unread, read_email, send_email]

@@ -183,34 +183,57 @@ cute; make it legible and calm.
   corporate.
 
 ## 7. Data contract (so the UI wires to the Python backend)
-The backend (to be built with FastAPI + WebSocket) will speak these events. Build the UI against
-this contract; mock it if the backend isn't ready.
+The backend is a **local FastAPI server** (already built: `server.py`, run with
+`uv run uvicorn server:app --reload`, default `http://127.0.0.1:8000`). Plain request/response,
+no streaming. Two endpoints. Build the UI against this; a mocked demo mode should return the same
+shapes.
 
-**Client → server**
+**`POST /chat`** — send one user message.
 ```json
-{ "type": "user_message", "text": "send an email to sam about lunch" }
-{ "type": "approval_response", "id": "apr_123", "approved": true }
-```
+// request
+{ "text": "send an email to sam about lunch" }
 
-**Server → client (streamed over one WebSocket)**
-```json
-{ "type": "routing", "to": "gmail_specialist" }
-{ "type": "tool_call", "name": "list_unread", "args": {"limit": 5} }
-{ "type": "tool_result", "name": "list_unread", "tokens": 412 }
-{ "type": "approval_request", "id": "apr_123", "action": "SEND EMAIL",
-  "preview": { "to": "sam@x.com", "subject": "Lunch?", "body": "…" },
-  "verb": "Send it" }
-{ "type": "token_usage", "turn": 1412, "session": 18904 }
-{ "type": "answer", "text": "Done — draft is ready for your ok.", "via": "gmail",
-  "tokens": 1412, "seconds": 2.3 }
-{ "type": "error", "message": "human-readable, actionable" }
+// response
+{
+  "answer": "I've drafted the email — approve to send.",
+  "steps": [
+    { "type": "routing", "to": "gmail_specialist" },
+    { "type": "tool_call", "name": "list_unread" },
+    { "type": "tool_result", "name": "list_unread" }
+  ],
+  "tokens": { "turn": 1412, "session": 18904 },
+  "pending": {
+    "id": "apr_1", "action": "SEND EMAIL", "verb": "Send it",
+    "preview": { "to": "sam@x.com", "subject": "Lunch?", "body": "…" }
+  }
+}
 ```
-Render `preview` shapes per action type (email → letter, event → calendar card). Treat any
-`approval_request` as blocking: no further action until the user answers.
+- `pending` is **null** for safe turns (reads). When present, show the **Approval Deck** and block
+  further chat until the user answers.
+- Render `pending.preview` per action type: `SEND EMAIL` → mini letter (to/subject/body);
+  `CREATE CALENDAR EVENT` → mini calendar card (title/start/end).
+- `steps` renders the Trace Rail (after the turn — not live; that's fine locally).
+- On failure the response is `{ "error": "human-readable, actionable message" }` — show it in the
+  interface's voice, not as a raw error.
+
+**`POST /approve`** — resolve a pending action.
+```json
+// request
+{ "id": "apr_1", "approved": true }
+
+// response
+{ "result": "Email sent to sam@x.com." }
+// or when declined:  { "result": "SEND EMAIL declined — nothing was done." }
+// or if stale:       { "error": "That approval is unknown or already handled." }
+```
+Use `pending.verb` as the primary button label ("Send it" / "Book it"); on success show a toast
+matching the verb ("Sent." / "Booked.").
 
 ## 8. Tech & quality floor
 - **Stack:** React + Vite + TypeScript, Tailwind for tokens (map the palette to CSS vars), Framer
-  Motion for the orchestrated/spring motion, a single WebSocket client. Keep it a clean SPA.
+  Motion for the orchestrated/spring motion. Talk to the backend with `fetch` (two POST calls —
+  see §7); no WebSocket. Keep it a clean SPA. Backend base URL configurable (default
+  `http://127.0.0.1:8000`).
 - Load the three fonts (Fraunces, Instrument Sans, Geist Mono) properly; set `font-variant-numeric:
   tabular-nums` on all data readouts.
 - Responsive to mobile (§3). Visible keyboard focus rings (brass). Reduced-motion respected.
