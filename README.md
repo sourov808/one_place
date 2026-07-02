@@ -113,10 +113,10 @@ Open http://localhost:3000.
 
 ## API
 
-| Method | Path       | Body                       | Returns                          |
-|--------|------------|----------------------------|----------------------------------|
-| POST   | `/chat`    | `{ text }`                 | `{ answer, steps, tokens, pending? }` |
-| POST   | `/approve` | `{ id, approved }`         | `{ result }`                     |
+| Method | Path       | Body               | Returns                               |
+| ------ | ---------- | ------------------ | ------------------------------------- |
+| POST   | `/chat`    | `{ text }`         | `{ answer, steps, tokens, pending? }` |
+| POST   | `/approve` | `{ id, approved }` | `{ result }`                          |
 
 Reads run during `/chat`. A guarded action comes back as `pending`; call
 `/approve` to run or cancel it.
@@ -126,13 +126,3 @@ Reads run during `/chat`. A guarded action comes back as `pending`; call
 - Secrets (`.env`, `credentials.json`, `token.json`) are gitignored.
 - The AI cannot execute a write action without explicit approval.
 - Each specialist agent is scoped to only its own service.
-
-## Roadmap
-
-- More services (Slack, Notion, Linear)
-- Per-action policies (auto-approve low-risk, always-ask high-risk)
-- Audit view in the UI
-
----
-
-Built in public. Feedback welcome.
