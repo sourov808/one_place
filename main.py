@@ -71,7 +71,7 @@ async def main():
 
         before = await session.get_items()  # snapshot to roll back on failure
         try:
-            result = await Runner.run(agent, user, session=session)
+            result = await Runner.run(agent, user, session=session, max_turns=6)
         except Exception as e:
             # Roll back any partial messages this failed turn saved, so broken
             # tool-call state never poisons future turns. Then keep chatting.

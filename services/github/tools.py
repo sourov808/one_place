@@ -10,7 +10,7 @@ import httpx
 from agents import function_tool
 from services.github import config
 
-MAX_CHARS = 4000  # cap file reads so we don't waste tokens on huge files
+MAX_CHARS = 2500  # cap file reads so we don't waste tokens on huge files
 
 
 def _strip_notebook(text: str) -> str:
@@ -79,7 +79,7 @@ def get_repo_tree(full_name: str) -> list[str]:
     branch = d.get("default_branch", "main")
     t = _get(f"/repos/{full_name}/git/trees/{branch}", recursive=1)
     paths = [e["path"] for e in t.get("tree", []) if e["type"] == "blob"]
-    return paths[:200]  # cap so huge repos don't blow the token budget
+    return paths[:100]  # cap so huge repos don't blow the token budget
 
 
 @function_tool
