@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 from agents import Runner, SQLiteSession, set_tracing_disabled
 
 from audit import log_turn
+from orchestrator import build_orchestrator
 
 set_tracing_disabled(True)  # we don't upload traces to OpenAI
 
@@ -39,22 +40,12 @@ async def trim_history(session):
     await session.clear_session()
     await session.add_items(keep)
 
-# Which service is active. Change this one line to switch services later.
-ACTIVE = "github"
-
-
-def build_active_agent():
-    if ACTIVE == "github":
-        from services.github.agent import build_agent
-        return build_agent()
-    raise ValueError(f"Unknown service: {ACTIVE}")
-
 
 async def main():
-    load_dotenv()                 # read secrets from .env
-    agent = build_active_agent()  # build the specialist
-    session = SQLiteSession(ACTIVE, MEMORY_DB)  # remembers this conversation
-    print(f"one_hub — talking to: {ACTIVE}. Type your question, or Ctrl-C to quit.")
+    load_dotenv()                    # read secrets from .env
+    agent = build_orchestrator()     # router that hands off to specialists
+    session = SQLiteSession("hub", MEMORY_DB)  # remembers this conversation
+    print("one_hub — ask about GitHub or Gmail. Ctrl-C to quit, /reset to clear memory.")
 
     while True:
         try:
@@ -71,7 +62,7 @@ async def main():
 
         before = await session.get_items()  # snapshot to roll back on failure
         try:
-            result = await Runner.run(agent, user, session=session, max_turns=6)
+            result = await Runner.run(agent, user, session=session, max_turns=10)
         except Exception as e:
             # Roll back any partial messages this failed turn saved, so broken
             # tool-call state never poisons future turns. Then keep chatting.

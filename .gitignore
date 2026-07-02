@@ -4,3 +4,5 @@ __pycache__/
 .venv/
 data/*.jsonl
 data/*.db
+services/google/credentials.json
+services/google/token.json
