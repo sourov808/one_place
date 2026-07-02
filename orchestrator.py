@@ -1,6 +1,8 @@
-"""The manager. Reads your message and hands off to the right specialist.
+"""The manager. Reads your message and calls the right specialist.
 
-With more than one service, a router avoids you having to pick manually.
+Note: we use specialists as TOOLS (agent.as_tool) rather than SDK "handoffs".
+Handoff tools have no parameters, and Groq rejects zero-parameter tool schemas.
+Specialist-as-tool takes an input string, so its schema is valid on Groq.
 """
 from agents import Agent
 from provider import build_model
@@ -12,20 +14,24 @@ ROUTER_MODEL = "openai/gpt-oss-20b"
 
 
 def build_orchestrator() -> Agent:
-    github = build_github()
-    github.handoff_description = "GitHub: repositories, code, file structure, issues, pull requests."
-
-    gmail = build_gmail()
-    gmail.handoff_description = "Gmail: reading the inbox and sending email."
+    github_tool = build_github().as_tool(
+        tool_name="github_specialist",
+        tool_description="Handle GitHub requests: repos, code, file structure, issues, PRs.",
+    )
+    gmail_tool = build_gmail().as_tool(
+        tool_name="gmail_specialist",
+        tool_description="Handle Gmail requests: read the inbox and send email.",
+    )
 
     return Agent(
         name="orchestrator",
         instructions=(
-            "You route the user's request to the right specialist by handing off. "
-            "GitHub/code/repo questions go to the GitHub specialist. Email/inbox/send "
-            "questions go to the Gmail specialist. Do not answer yourself — hand off. "
-            "If it's unclear which, ask one short clarifying question."
+            "You route the user's request to the right specialist tool and then "
+            "relay the specialist's answer back to the user, unchanged. "
+            "GitHub/code/repo questions -> github_specialist. "
+            "Email/inbox/send questions -> gmail_specialist. "
+            "Do not try to answer service questions yourself."
         ),
         model=build_model(ROUTER_MODEL),
-        handoffs=[github, gmail],
+        tools=[github_tool, gmail_tool],
     )
