@@ -5,17 +5,11 @@ from email.message import EmailMessage
 from agents import function_tool
 
 from approval import request_approval
-from services.google.auth import get_gmail
-
-# Gmail client, built lazily on first use (that's when the sign-in happens).
-_svc = None
+from services.google.auth import get_service
 
 
 def _client():
-    global _svc
-    if _svc is None:
-        _svc = get_gmail()
-    return _svc
+    return get_service("gmail", "v1")
 
 
 @function_tool

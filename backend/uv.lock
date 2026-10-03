@@ -574,7 +574,7 @@ wheels = [
 ]
 
 [[package]]
-name = "one-hub"
+name = "one-place"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

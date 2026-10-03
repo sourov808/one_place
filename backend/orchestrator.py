@@ -18,7 +18,7 @@ from services.calendar.tools import ALL_TOOLS as CALENDAR_TOOLS
 HUB_MODEL = "openai/gpt-oss-20b"
 
 INSTRUCTIONS = """
-You are one_hub, an assistant with tools for GitHub, Gmail, and Google Calendar.
+You are one_place, an assistant with tools for GitHub, Gmail, and Google Calendar.
 Pick the right tool for the user's request and call it. Be economical with
 tokens: fetch only what you need, keep answers short. GitHub is READ only.
 Sending email and creating calendar events are guarded — gather the details,
@@ -29,7 +29,7 @@ sent or an event created unless the tool confirms it.
 
 def build_orchestrator() -> Agent:
     return Agent(
-        name="one_hub",
+        name="one_place",
         instructions=INSTRUCTIONS,
         model=build_model(HUB_MODEL),
         tools=[*GITHUB_TOOLS, *GMAIL_TOOLS, *CALENDAR_TOOLS],
