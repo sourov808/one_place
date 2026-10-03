@@ -6,9 +6,10 @@ The docstring under each one is what the AI reads to decide when to use it.
 import os
 import json
 import base64
+from functools import cache
+
 import httpx
 from agents import function_tool
-from services.github import config
 
 MAX_CHARS = 2500  # cap file reads so we don't waste tokens on huge files
 
@@ -28,22 +29,27 @@ def _strip_notebook(text: str) -> str:
         parts.append(f"# --- {kind} cell ---\n{src}")
     return "\n\n".join(parts)
 
-# One shared connection to GitHub, set up once with your token.
-_token = os.environ.get(config.TOKEN_ENV)
-_client = httpx.Client(
-    base_url="https://api.github.com",
-    headers={
-        "Authorization": f"Bearer {_token}",
-        "Accept": "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-    },
-    timeout=20.0,
-)
+
+@cache
+def _client() -> httpx.Client:
+    """One shared connection to GitHub, built on first use.
+
+    Built lazily (not at import) so GITHUB_TOKEN from .env is loaded by then.
+    """
+    return httpx.Client(
+        base_url="https://api.github.com",
+        headers={
+            "Authorization": f"Bearer {os.environ.get('GITHUB_TOKEN')}",
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+        },
+        timeout=20.0,
+    )
 
 
 def _get(path: str, **params):
     """Make one GET request to GitHub and return the JSON. Raises on errors."""
-    r = _client.get(path, params=params)
+    r = _client().get(path, params=params)
     r.raise_for_status()
     return r.json()
 
@@ -96,9 +102,7 @@ def read_file(full_name: str, path: str,
         content = _strip_notebook(content)
     if line_start or line_end:
         lines = content.splitlines()
-        start = max(line_start - 1, 0) if line_start else 0
-        end = line_end if line_end else len(lines)
-        content = "\n".join(lines[start:end])
+        content = "\n".join(lines[max(line_start - 1, 0):line_end or None])
     if len(content) > MAX_CHARS:
         content = content[:MAX_CHARS] + "\n...[truncated — ask for specific lines]"
     return content

@@ -63,4 +63,7 @@ def resolve(apr_id: str, approved: bool) -> dict:
         return {"error": "That approval is unknown or already handled."}
     if not approved:
         return {"result": f"{p['action']} declined — nothing was done."}
-    return {"result": p["execute"]()}
+    try:
+        return {"result": p["execute"]()}
+    except Exception as e:
+        return {"error": f"{p['action']} failed: {e}"}

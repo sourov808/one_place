@@ -6,15 +6,9 @@ from agents import function_tool
 from approval import request_approval
 from services.google.auth import get_service
 
-# Calendar client, built lazily on first use (reuses the shared Google login).
-_svc = None
-
 
 def _client():
-    global _svc
-    if _svc is None:
-        _svc = get_service("calendar", "v3")
-    return _svc
+    return get_service("calendar", "v3")  # reuses the shared Google login
 
 
 @function_tool
