@@ -1,53 +1,39 @@
-import React from "react";
+// Shapes returned by the FastAPI backend (see backend/server.py).
 
 export interface Step {
-  type: "routing" | "tool_call" | "tool_result" | "answer";
-  to?: string;
-  name?: string;
-  tokens?: number;
+  type: "tool_call" | "tool_result";
+  name: string;
 }
 
-export interface PendingApproval {
+export interface Pending {
   id: string;
-  action: string;
+  action: string; // "SEND EMAIL" | "CREATE CALENDAR EVENT"
   verb: string;
-  preview: Record<string, any>;
+  preview: Record<string, string>;
 }
 
 export interface ChatResponse {
   answer?: string;
   steps?: Step[];
-  tokens?: {
-    turn: number;
-    session: number;
-  };
-  pending?: PendingApproval | null;
+  tokens?: { turn: number; session: number };
+  pending?: Pending | null;
   error?: string;
 }
 
-export interface Message {
-  id: string;
-  role: "user" | "hub";
-  text: string;
-  isStreaming?: boolean;
-  meta?: {
-    specialist?: string;
-    tokens?: number;
-    duration?: number;
-  };
-  steps?: Step[];
+export interface DecisionResponse {
+  result?: string;
+  error?: string;
 }
 
-export interface Specialist {
-  id: string;
-  name: string;
-  status: string;
-  state: "idle" | "active" | "needs-auth";
-  icon: React.ComponentType<any>;
-  lastAction?: string;
-}
-
-export interface ToastState {
-  message: string;
-  type: "success" | "info" | "error";
-}
+// One entry in the conversation shown on screen.
+export type Item =
+  | { kind: "user"; id: string; text: string }
+  | { kind: "reply"; id: string; text: string; tools: string[]; tokens?: number }
+  | { kind: "error"; id: string; text: string }
+  | {
+      kind: "approval";
+      id: string;
+      pending: Pending;
+      status: "waiting" | "working" | "approved" | "declined" | "failed";
+      result?: string;
+    };
